@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>雷霆假装模型</title>
+<style>
+  :root{
+    --bg0:#07090f; --bg1:#0e1018; --panel:rgba(20,23,32,.82);
+    --bubble-me:linear-gradient(135deg,#3d7bff 0%,#2747d6 100%);
+    --bubble-ai:rgba(34,38,50,.9);
+    --txt:#eef0f6; --sub:#8a91a4; --accent:#ffd34d; --accent2:#ff9d4d;
+    --line:rgba(255,255,255,.07); --cyan:#5be3d6;
+    --glow:0 0 0 1px rgba(255,211,77,.12),0 8px 30px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
+  body{
+    background:
+      radial-gradient(120% 55% at 15% -8%,rgba(255,160,60,.10),transparent 55%),
+      radial-gradient(120% 60% at 100% 0%,rgba(80,110,255,.13),transparent 55%),
+      linear-gradient(180deg,var(--bg1),var(--bg0));
+    background-attachment:fixed;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:radial-gradient(rgba(255,255,255,.045) 1px,transparent 1px);
+    background-size:22px 22px;mask-image:linear-gradient(180deg,#000,transparent 60%);
+    -webkit-mask-image:linear-gradient(180deg,#000,transparent 60%);
+  }
+  #app{display:flex;flex-direction:column;height:100%;position:relative;z-index:1;}
+
+  /* ===== 顶部：玻璃质感 ===== */
+  header{
+    padding:14px 16px 13px;position:relative;
+    background:linear-gradient(180deg,rgba(30,34,46,.92),rgba(20,23,32,.72));
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+    box-shadow:0 6px 24px rgba(0,0,0,.35);
+  }
+  header::after{
+    content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(255,211,77,.5),transparent);
+  }
+  .hdr{display:flex;align-items:center;gap:11px;}
+  .logo{
+    width:38px;height:38px;flex:0 0 38px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;font-size:20px;
+    background:linear-gradient(145deg,#ffd34d,#ff8a3d);
+    box-shadow:0 6px 18px rgba(255,160,60,.35),inset 0 1px 0 rgba(255,255,255,.5);
+    animation:logoPulse 3.2s ease-in-out infinite;
+  }
+  @keyframes logoPulse{50%{box-shadow:0 6px 26px rgba(255,160,60,.6),inset 0 1px 0 rgba(255,255,255,.6);}}
+  .title{
+    font-size:17px;font-weight:800;letter-spacing:.6px;
+    background:linear-gradient(92deg,#fff 10%,var(--accent) 90%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .title .sub-ver{font-size:10px;font-weight:600;color:var(--sub);-webkit-text-fill-color:var(--sub);margin-left:5px;}
+  .badge{
+    display:inline-block;font-size:9px;font-weight:700;letter-spacing:.5px;
+    padding:2px 8px;border-radius:20px;margin-left:7px;vertical-align:2px;
+    color:var(--accent);background:rgba(255,211,77,.12);border:1px solid rgba(255,211,77,.32);
+    -webkit-text-fill-color:var(--accent);
+  }
+  .status{font-size:11px;color:var(--sub);margin-top:4px;display:flex;align-items:center;gap:6px;}
+  .status .dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);
+    box-shadow:0 0 8px var(--cyan);animation:blinkDot 2s ease-in-out infinite;}
+  @keyframes blinkDot{50%{opacity:.35;}}
+  .stat{margin-top:9px;display:flex;gap:6px;flex-wrap:wrap;}
+  .stat span{
+    font-size:10px;color:#b9c0d2;padding:3px 9px;border-radius:7px;
+    background:rgba(255,255,255,.045);border:1px solid var(--line);
+  }
+  .stat b{color:var(--accent);font-weight:700;}
+
+  /* ===== 消息区 ===== */
+  #log{flex:1;overflow-y:auto;padding:16px 13px 8px;scroll-behavior:smooth;}
+  #log::-webkit-scrollbar{width:5px;}
+  #log::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:5px;}
+  .msg{display:flex;margin-bottom:14px;opacity:0;transform:translateY(10px);
+    animation:in .32s cubic-bezier(.2,.8,.2,1) forwards;}
+  @keyframes in{to{opacity:1;transform:none;}}
+  .msg.me{justify-content:flex-end;flex-direction:row-reverse;}
+  .msg .av{
+    width:32px;height:32px;border-radius:11px;flex:0 0 32px;
+    display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;
+    margin:0 9px;color:#1a1405;
+    background:linear-gradient(145deg,#ffd34d,#ff9445);
+    box-shadow:0 4px 14px rgba(255,160,60,.3),inset 0 1px 0 rgba(255,255,255,.4);
+  }
+  .msg.me .av{
+    color:#fff;background:linear-gradient(145deg,#5b8dff,#3450cf);
+    box-shadow:0 4px 14px rgba(60,110,255,.32),inset 0 1px 0 rgba(255,255,255,.28);
+  }
+  .stack{max-width:76%;display:flex;flex-direction:column;}
+  .msg.me .stack{align-items:flex-end;}
+  .bubble{
+    padding:10px 14px;border-radius:16px;font-size:14.5px;line-height:1.65;
+    background:var(--bubble-ai);border:1px solid var(--line);box-shadow:var(--glow);
+    word-break:break-word;white-space:pre-wrap;position:relative;
+  }
+  .msg.me .bubble{
+    background:var(--bubble-me);border-color:rgba(255,255,255,.12);
+    box-shadow:0 8px 24px rgba(45,80,220,.3),inset 0 1px 0 rgba(255,255,255,.16);
+    border-bottom-right-radius:5px;
+  }
+  .msg.ai .bubble{border-bottom-left-radius:5px;}
+  .meta{font-size:9.5px;color:var(--sub);margin:5px 4px 0;text-align:left;letter-spacing:.2px;}
+  .msg.me .meta{text-align:right;}
+  .msg.ai .bubble b{color:var(--accent);}
+  .typing .bubble::after{content:"▍";color:var(--accent);animation:blink .8s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+
+  /* ===== 抽卡卡面 ===== */
+  .gcard{
+    width:210px;border-radius:16px;padding:14px 14px 13px;position:relative;overflow:hidden;
+    background:linear-gradient(150deg,#23283a,#161a26);border:1px solid rgba(255,255,255,.12);
+    box-shadow:0 10px 30px rgba(0,0,0,.5);animation:cardIn .5s cubic-bezier(.2,1.3,.3,1) both;
+  }
+  @keyframes cardIn{from{opacity:0;transform:scale(.8) rotate(-4deg);}to{opacity:1;transform:none;}}
+  .gcard::before{
+    content:"";position:absolute;top:-60%;left:-40%;width:60%;height:220%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);
+    transform:rotate(22deg);animation:shine 2.6s ease-in-out infinite;
+  }
+  @keyframes shine{0%,60%{left:-40%;}100%{left:130%;}}
+  .gcard.r-R{border-color:rgba(91,227,214,.5);background:linear-gradient(150deg,#1c3a3a,#141f26);}
+  .gcard.r-SR{border-color:rgba(180,130,255,.6);background:linear-gradient(150deg,#33245a,#1b1530);box-shadow:0 10px 34px rgba(140,90,255,.35);}
+  .gcard.r-SSR{border-color:rgba(255,211,77,.75);background:linear-gradient(150deg,#5a3a12,#2a1c08);box-shadow:0 12px 40px rgba(255,180,60,.5);}
+  .gcard.r-SSR::after{
+    content:"SSR";position:absolute;right:-6px;top:6px;font-size:34px;font-weight:900;
+    color:rgba(255,211,77,.13);letter-spacing:-2px;
+  }
+  .gc-top{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1;}
+  .gc-label{font-size:10px;color:var(--sub);letter-spacing:1px;}
+  .gc-rar{font-size:11px;font-weight:900;padding:2px 8px;border-radius:6px;color:#fff;
+    background:rgba(255,255,255,.14);}
+  .gcard.r-N .gc-rar{background:#5a6070;}
+  .gcard.r-R .gc-rar{background:#1f9c92;}
+  .gcard.r-SR .gc-rar{background:#8b5cf6;box-shadow:0 0 12px rgba(139,92,246,.6);}
+  .gcard.r-SSR .gc-rar{background:linear-gradient(90deg,#ffb03a,#ffd34d);color:#3a2600;box-shadow:0 0 16px rgba(255,211,77,.8);}
+  .gc-char{
+    font-size:56px;font-weight:900;text-align:center;line-height:1.15;margin:8px 0 4px;position:relative;z-index:1;
+    background:linear-gradient(180deg,#fff,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 6px 24px rgba(255,180,60,.25);
+  }
+  .gcard.r-R .gc-char{background:linear-gradient(180deg,#fff,#5be3d6);-webkit-background-clip:text;background-clip:text;}
+  .gcard.r-SR .gc-char{background:linear-gradient(180deg,#fff,#c08bff);-webkit-background-clip:text;background-clip:text;}
+  .gc-quote{font-size:11px;color:#d8dce8;text-align:center;position:relative;z-index:1;line-height:1.5;}
+  .combo{color:var(--accent2);font-weight:700;}
+
+  /* ===== 底部工具 + 输入 ===== */
+  .tools{display:flex;gap:7px;padding:2px 12px 9px;overflow-x:auto;
+    background:linear-gradient(0deg,rgba(20,23,32,.6),transparent);scrollbar-width:none;}
+  .tools::-webkit-scrollbar{display:none;}
+  .chip{
+    white-space:nowrap;font-size:11.5px;font-weight:600;color:#c7cddd;
+    padding:7px 13px;border-radius:20px;cursor:pointer;
+    background:rgba(255,255,255,.055);border:1px solid var(--line);
+    transition:.16s;user-select:none;
+  }
+  .chip:hover{border-color:rgba(255,211,77,.4);color:var(--accent);transform:translateY(-1px);}
+  .chip:active{transform:scale(.95);background:rgba(255,211,77,.12);}
+  #bar{display:flex;align-items:center;gap:9px;padding:9px 12px 15px;
+    background:rgba(16,19,27,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border-top:1px solid var(--line);}
+  #inp{
+    flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line);
+    border-radius:24px;color:var(--txt);padding:12px 18px;font-size:14.5px;outline:none;transition:.2s;
+  }
+  #inp::placeholder{color:#6f7688;}
+  #inp:focus{border-color:rgba(91,227,214,.55);box-shadow:0 0 0 3px rgba(91,227,214,.09);background:rgba(255,255,255,.07);}
+  button.send{
+    border:none;border-radius:24px;padding:12px 20px;font-size:14px;font-weight:800;cursor:pointer;
+    color:#2a1c00;background:linear-gradient(135deg,#ffd34d,#ff9445);
+    box-shadow:0 6px 18px rgba(255,160,60,.32),inset 0 1px 0 rgba(255,255,255,.5);
+    transition:.16s;position:relative;overflow:hidden;
+  }
+  button.send:hover{filter:brightness(1.08);}
+  button.send:active{transform:scale(.96);}
+  button.send:disabled{opacity:.5;}
+
+  /* ===== 调试 / Toast ===== */
+  #debug{display:none;font-size:11px;color:#7ff0bd;background:rgba(8,20,14,.92);
+    border-top:1px solid rgba(127,240,189,.2);padding:8px 12px;white-space:pre-wrap;word-break:break-all;
+    max-height:110px;overflow-y:auto;}
+  #toast{
+    position:fixed;left:50%;top:96px;transform:translateX(-50%) translateY(-12px);
+    background:rgba(8,10,16,.94);color:#fff;padding:11px 18px;border-radius:12px;font-size:13px;
+    border:1px solid rgba(255,211,77,.28);box-shadow:0 10px 34px rgba(0,0,0,.5);
+    opacity:0;transition:.28s;pointer-events:none;z-index:99;max-width:86%;text-align:center;
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="hdr">
+      <div class="logo">⚡</div>
+      <div>
+        <div class="title">雷霆假装模型<span class="sub-ver">v0.5</span><span class="badge">玩具模式</span></div>
+        <div class="status"><span class="dot"></span>规则+随机回复 · 不是真实AI</div>
+      </div>
+    </div>
+    <div class="stat">
+      <span>📚 <b id="st-topics">—</b> 话题</span>
+      <span>💬 <b id="st-replies">—</b> 条回复</span>
+      <span>🔥 <b id="st-chars">—</b> 字符</span>
+      <span>🎴 抽卡彩蛋</span>
+    </div>
+  </header>
+  <div id="log"></div>
+  <div id="debug"></div>
+  <div class="tools">
+    <div class="chip" onclick="quick('你好')">👋 你好</div>
+    <div class="chip" onclick="quick('今天天气怎么样')">☀️ 天气</div>
+    <div class="chip" onclick="quick('讲个冷笑话')">😂 冷笑话</div>
+    <div class="chip" onclick="quick('来个谐音梗')">🎯 谐音梗</div>
+    <div class="chip" onclick="quick('什么是勾股定理')">📐 知识点</div>
+    <div class="chip" onclick="doGacha()">🎴 抽卡</div>
+    <div class="chip" onclick="toggleDebug()">🐞 调试</div>
+    <div class="chip" onclick="showHelp()">❓ 帮助</div>
+  </div>
+  <div id="bar">
+    <input id="inp" placeholder="说点什么…（exit 退出）" autocomplete="off">
+    <button class="send" onclick="send()">发送</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script src="corpus.js"></script>
+<script>
+/* ======== 配置（与 Python 版一致） ======== */
+const EXIT_WORDS = ['exit','quit','再见','退出','拜拜'];
+const THINK_PROB = 0.35, THINK_TEXT = '让我想想……';
+const DELAY_MIN = 300, DELAY_MAX = 1200;      // ms
+const TYPE_MIN = 20, TYPE_MAX = 60;           // ms
+const PUNCT_PAUSE = 120, PUNCS = '。！？!?…';
+const GACHA_PROB = 0.10, PITY_LIMIT = 30, RECENT_KEEP = 3;
+
+const RULES = [
+  {name:'greeting', match:'exact', keywords:['你好','嗨','hello','hi','哈喽','早上好','晚上好'],
+   replies:['你好呀。','嗨，我在。','你好，今天想聊什么？']},
+  {name:'farewell', match:'exact', keywords:['再见','拜拜','bye','退出','exit','quit'],
+   replies:['那我先下线啦。','回头聊，我在这儿。','好的，走好～']},
+  {name:'who_are_you', match:'exact', keywords:['你是谁','你叫什么','自我介绍'],
+   replies:['我是雷霆假装模型，一个整活玩具。','我不是真 AI，别当真。','规则拼装的玩具一枚。']},
+  {name:'work_tired', match:'contains', keywords:['上班','加班','累了','好累','疲惫'],
+   replies:['上班是这样的。','先摸五分钟鱼。','听起来今天有点消耗。']},
+  {name:'weather', match:'contains', keywords:['天气','下雨','晴天','刮风'],
+   replies:['今天天气就那样吧。','出门记得看一眼天。','我这边只能假装感受。']},
+];
+const DEFAULT_REPLIES = ['嗯嗯，你继续说。','这个有点意思。','我假装听懂了。','让我想想……先别催。','雷霆系统正在假装处理。','收到，但只收到一半。'];
+const CHAR_POOL = [
+  {char:'雷',rarity:'N',weight:50},{char:'霆',rarity:'R',weight:20},
+  {char:'轰',rarity:'SR',weight:5},{char:'？',rarity:'SSR',weight:1}
+];
+const RARITY_QUOTE = {N:'平淡无奇的一抽。',R:'有点东西。',SR:'哦？有点稀有。',SSR:'—— 模型假装震惊了一下。'};
+
+/* ======== 状态 ======== */
+const CORPUS = window.CORPUS || {topics:[],default:DEFAULT_REPLIES};
+let RECENT = [];
+let CTX = {last_user:'',last_reply:'',topic:null};
+let NO_R_STREAK = 0, DEBUG = false, BUSY = false;
+
+const $log = document.getElementById('log');
+const $inp = document.getElementById('inp');
+const $dbg = document.getElementById('debug');
+
+function rand(a,b){return Math.random()*(b-a)+a;}
+function choice(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+function scroll(){ $log.scrollTop = $log.scrollHeight; }
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+function addMsg(who, text, cls){
+  const wrap=document.createElement('div');
+  wrap.className='msg '+who+' '+(cls||'');
+  const av=document.createElement('div'); av.className='av';
+  av.textContent = who==='me' ? '你' : '⚡';
+  const stack=document.createElement('div'); stack.className='stack';
+  const bub=document.createElement('div'); bub.className='bubble';
+  stack.appendChild(bub);
+  if(who==='me'){
+    bub.textContent=text;
+    const m=document.createElement('div'); m.className='meta'; m.textContent='已发送';
+    stack.appendChild(m);
+  }
+  wrap.appendChild(av); wrap.appendChild(stack);
+  $log.appendChild(wrap); scroll();
+  return {wrap, bub, stack};
+}
+
+function topicFor(user){
+  // 长关键词优先 + 学科话题（名字带·）加权，避免“什么/光”这类泛化词抢走学科问题
+  let best=null,bestScore=0,bestMatched=[];
+  for(const t of CORPUS.topics){
+    const matched=t.keywords.filter(k=>k && user.includes(k));
+    if(!matched.length) continue;
+    let score=matched.reduce((s,k)=>s+k.length,0);
+    if(t.name.includes('·')) score+=5;
+    if(score>bestScore){best=t;bestScore=score;bestMatched=matched;}
+  }
+  return best ? {name:best.name, replies:best.replies, matched:bestMatched}
+              : {name:null, replies:null, matched:[]};
+}
+
+function pickReply(user){
+  let candidates=[], hit='default', tname=null;
+  // 1. 精确
+  for(const r of RULES){ if(r.match==='exact' && r.keywords.includes(user)){candidates=[...r.replies];hit=r.name;break;} }
+  // 2. 上下文：连续加班（优先覆盖）
+  if(!candidates.length && user.includes('加班') && CTX.last_user.includes('加班')){
+    candidates=['又加班？','又加班啊，注意身体。']; hit='context:连续加班';
+  }
+  // 3. 包含
+  if(!candidates.length){
+    for(const r of RULES){ if(r.match==='contains' && r.keywords.some(k=>user.includes(k))){candidates=[...r.replies];hit=r.name;break;} }
+  }
+  // 4. 语料话题（日常 + 初高中知识 + 整活）
+  const tr = topicFor(user); tname = tr.name;
+  if(!candidates.length && tr.replies){
+    candidates=[...tr.replies];
+    // 话题内按命中关键词筛相关回复：问“鸦片战争”答鸦片战争，不答秦始皇
+    // 最长关键词优先，避免问“一元二次”答成“一元一次”
+    let related=[];
+    const sorted=[...tr.matched].sort((a,b)=>b.length-a.length);
+    for(const k of sorted){ related=candidates.filter(r=>r.includes(k)); if(related.length) break; }
+    if(related.length) candidates=related;
+    hit='corpus:'+tname;
+  }
+  // 5. 默认
+  if(!candidates.length){
+    candidates=[...(CORPUS.default||DEFAULT_REPLIES)];
+    if(['你好','嗨','hello','hi'].includes(CTX.last_user)){ candidates.push('我们刚才打过招呼了。'); hit='default:接上文'; }
+  }
+  const base=[...candidates];
+  const trimmed=candidates.filter(c=>!RECENT.includes(c));
+  if(trimmed.length) candidates=trimmed;
+  const reply=choice(candidates);
+  const info={hit,candidates:candidates.length,raw:base.length,recent:[...RECENT],topic:tname};
+  if(DEBUG) $dbg.textContent += `[debug] 命中=${hit} 候选=${candidates.length}/${base.length} 最近=${JSON.stringify(RECENT)} 话题=${tname}\n`;
+  CTX.last_reply=reply; CTX.last_user=user; CTX.topic=tname;
+  RECENT.push(reply); if(RECENT.length>RECENT_KEEP) RECENT.shift();
+  return {reply, info};
+}
+
+async function typePrint(bub, text){
+  for(const ch of text){
+    bub.textContent += ch; scroll();
+    await sleep(rand(TYPE_MIN,TYPE_MAX));
+    if(PUNCS.includes(ch)) await sleep(PUNCT_PAUSE);
+  }
+}
+
+function charGacha(){
+  let pool = CHAR_POOL;
+  if(NO_R_STREAK>=PITY_LIMIT) pool = CHAR_POOL.filter(c=>['R','SR','SSR'].includes(c.rarity));
+  const total=pool.reduce((s,c)=>s+c.weight,0);
+  let r=Math.random()*total, upto=0, picked=pool[pool.length-1];
+  for(const c of pool){ upto+=c.weight; if(r<=upto){picked=c;break;} }
+  if(['R','SR','SSR'].includes(picked.rarity)) NO_R_STREAK=0; else NO_R_STREAK++;
+  const combo = NO_R_STREAK>=3 ? `<div class="combo">连续 ${NO_R_STREAK} 抽未出 R 以上，保底在路上…</div>` : '';
+  const o=addMsg('ai','');
+  o.bub.style.background='transparent'; o.bub.style.border='none'; o.bub.style.boxShadow='none'; o.bub.style.padding='0';
+  o.bub.innerHTML=`<div class="gcard r-${picked.rarity}">
+      <div class="gc-top"><span class="gc-label">⚡ 雷霆彩蛋 · 抽中</span><span class="gc-rar">${picked.rarity}</span></div>
+      <div class="gc-char">${esc(picked.char)}</div>
+      <div class="gc-quote">${RARITY_QUOTE[picked.rarity]}${combo}</div>
+    </div>`;
+  scroll();
+  if(picked.rarity==='SSR') toast('🎉 SSR！模型假装震惊了一下');
+  if(DEBUG) $dbg.textContent += `[debug] 抽卡 r=${r.toFixed(2)}/${total} 池=${pool.length} 未出R连击=${NO_R_STREAK}\n`;
+  return picked;
+}
+function doGacha(){ if(BUSY)return; charGacha(); }
+
+function toggleDebug(){
+  DEBUG=!DEBUG;
+  $dbg.style.display = DEBUG?'block':'none';
+  toast('调试已'+(DEBUG?'开启':'关闭'));
+}
+function showHelp(){ toast('命令：exit 退出 · gacha 抽卡(点🎴) · debug 调试(点🐞)'); }
+function quick(s){ $inp.value=s; send(); }
+
+async function send(){
+  if(BUSY) return;
+  const text=$inp.value.trim();
+  if(!text){ return; }
+  $inp.value='';
+  addMsg('me',esc(text));
+  const low=text.toLowerCase();
+  if(EXIT_WORDS.includes(low) || EXIT_WORDS.includes(text)){
+    const o=addMsg('ai',''); o.bub.textContent='';
+    await typePrint(o.bub,'再见，记得常回来玩。');
+    setTimeout(()=>toast('可以关闭页面了'),400);
+    return;
+  }
+  if(low==='help'||text==='帮助'){ showHelp(); return; }
+  if(low==='debug on'){ if(!DEBUG)toggleDebug(); toast('调试已开启'); return; }
+  if(low==='debug off'){ if(DEBUG)toggleDebug(); toast('调试已关闭'); return; }
+  if(low==='gacha'||text==='抽卡'){ doGacha(); return; }
+
+  BUSY=true; $inp.disabled=true;
+  const {reply}=pickReply(text);
+  if(Math.random()<THINK_PROB){
+    const o=addMsg('ai','', 'typing'); o.bub.textContent=THINK_TEXT;
+    await sleep(500);
+  }
+  await sleep(rand(DELAY_MIN,DELAY_MAX));
+  const o=addMsg('ai',''); o.wrap.classList.add('typing');
+  await typePrint(o.bub,reply);
+  o.wrap.classList.remove('typing');
+  if(Math.random()<GACHA_PROB) charGacha();
+  BUSY=false; $inp.disabled=false; $inp.focus();
+}
+
+$inp.addEventListener('keydown',e=>{ if(e.key==='Enter') send(); });
+
+// 启动欢迎语 + 顶部统计
+(function(){
+  const n=CORPUS.topics.reduce((s,t)=>s+t.replies.length,0);
+  const ch=CORPUS.topics.reduce((s,t)=>s+t.replies.reduce((a,r)=>a+r.length,0),0);
+  document.getElementById('st-topics').textContent=CORPUS.topics.length;
+  document.getElementById('st-replies').textContent=n.toLocaleString();
+  document.getElementById('st-chars').textContent=(ch/10000).toFixed(1)+'万';
+  const o=addMsg('ai','');
+  o.bub.innerHTML='<b>⚡ 雷霆假装模型 v0.5</b><br>规则+随机回复的整活玩具，不是真实AI。<br>内置约63万字符语料，105话题：日常+知识+热梗+AI/编程，能聊能答还能整活～<br>输入 help 看命令，或点下方按钮试试。';
+})();
+</script>
+</body>
+</html>
