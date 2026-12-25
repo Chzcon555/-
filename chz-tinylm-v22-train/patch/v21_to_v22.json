@@ -1,0 +1,31 @@
+{
+  "changed": [
+    {
+      "key": "blocks_13_mlp_fc1_weight",
+      "spec": "rows(2)",
+      "n": 898,
+      "max_abs_delta": 0.5009981542825699
+    },
+    {
+      "key": "blocks_13_mlp_fc1_bias",
+      "spec": "idx(2)",
+      "n": 4,
+      "max_abs_delta": 15.169389255344868
+    },
+    {
+      "key": "blocks_13_mlp_fc2_weight",
+      "spec": "cols(2)",
+      "n": 898,
+      "max_abs_delta": 2.9071066165342927
+    },
+    {
+      "key": "blocks_13_mlp_fc2_bias",
+      "spec": "idx(448)",
+      "n": 896,
+      "max_abs_delta": 0.07690129056572914
+    }
+  ],
+  "n_tensors": 4,
+  "n_floats": 2696,
+  "bytes": 14966
+}
