@@ -1,0 +1,26 @@
+name: Upload chz-tinylm-v22-train
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/_upload_chz_tinylm.yml'
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download, extract and commit
+        run: |
+          curl -fsSL "https://smh2mf8nq7i9cemv.gz-c2.smhshare.com/s/jObFh4oEGY" -o /tmp/chz.zip
+          unzip -q -o /tmp/chz.zip -d /tmp/chz_extract
+          cp -r /tmp/chz_extract/chz-tinylm-v22-train .
+          git config user.name "Chzcon555"
+          git config user.email "2170221361@qq.com"
+          git add chz-tinylm-v22-train
+          git rm -f .github/workflows/_upload_chz_tinylm.yml
+          git commit -m "Add chz-tinylm-v22-train code without modifying existing files"
+          git push origin main
