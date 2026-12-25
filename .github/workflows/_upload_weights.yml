@@ -1,0 +1,39 @@
+name: Keep original weights and patch only
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/_upload_weights.yml'
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Setup Git LFS
+        run: |
+          git lfs install --local
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "${{ secrets.GITHUB_TOKEN }}" | base64 -w0)"
+      - name: Download weights and clean directory
+        run: |
+          curl -fsSL "https://smh2mf8nq7i9cemv.gz-c2.smhshare.com/s/2Fz2ISDnLg" -o /tmp/v21.zip
+          unzip -q -o /tmp/v21.zip -d /tmp/v21
+          mkdir -p chz-tinylm-v22-train/weights_v21
+          cp /tmp/v21/chz-tinylm-v2.1/weights_v21/config.json chz-tinylm-v22-train/weights_v21/
+          cp /tmp/v21/chz-tinylm-v2.1/weights_v21/vocab.json chz-tinylm-v22-train/weights_v21/
+          cp /tmp/v21/chz-tinylm-v2.1/weights_v21/model_best.npz chz-tinylm-v22-train/weights_v21/
+          find chz-tinylm-v22-train -type f \
+            ! -path 'chz-tinylm-v22-train/weights_v21/*' \
+            ! -path 'chz-tinylm-v22-train/patch/v21_to_v22.npz' \
+            ! -path 'chz-tinylm-v22-train/patch/v21_to_v22.json' -delete
+          printf '*.npz filter=lfs diff=lfs merge=lfs -text\n' > .gitattributes
+          git config user.name "Chzcon555"
+          git config user.email "2170221361@qq.com"
+          git rm -f .github/workflows/_upload_weights.yml
+          git add -A
+          git commit -m "Keep original weights and v22 patch only"
+          git push origin main
