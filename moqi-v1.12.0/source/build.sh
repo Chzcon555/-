@@ -1,2 +1,1 @@
-#!/usr/bin/env bash
-set -e
+aGVsbG8=
